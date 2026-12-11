@@ -1,0 +1,6 @@
+{
+  "name": "Schedule Check",
+  "description": "A futuristic Black-night daily checksheet and mobile schedule checker with goals, notes, records, and JSON backup.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

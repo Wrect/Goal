@@ -1,0 +1,2431 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#050712" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Schedule Check" />
+  <title>Schedule Check — Futuristic Daily Checksheet</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            night: {
+              950: '#070912',
+              900: '#0B0F1E',
+              800: '#121933',
+              700: '#1B254B'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-deep: #070912;
+      --bg-surface: #0B0F1E;
+      --glass-bg: rgba(15, 22, 42, 0.70);
+      --glass-border: rgba(255, 255, 255, 0.09);
+      --neon-blue: #3B82F6;
+      --neon-cyan: #38BDF8;
+      --neon-purple: #8B5CF6;
+      --neon-violet: #A855F7;
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--bg-deep);
+      color: #F8FAFC;
+      font-family: 'Inter', system-ui, sans-serif;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(59, 130, 246, 0.16), transparent 38%),
+        radial-gradient(circle at 88% 18%, rgba(139, 92, 246, 0.18), transparent 40%),
+        radial-gradient(circle at 50% 92%, rgba(56, 189, 248, 0.10), transparent 42%);
+      background-attachment: fixed;
+    }
+
+    /* Glassmorphism surface */
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+    }
+
+    .glass-strong {
+      background: rgba(11, 15, 30, 0.90);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Neon Glows */
+    .glow-blue { box-shadow: 0 0 18px rgba(59, 130, 246, 0.35); }
+    .glow-purple { box-shadow: 0 0 20px rgba(168, 85, 247, 0.45); }
+    .glow-fab { box-shadow: 0 8px 28px rgba(139, 92, 246, 0.5), 0 0 14px rgba(56, 189, 248, 0.35); }
+
+    /* Progress ring transition */
+    .ring-circle {
+      transition: stroke-dashoffset 0.55s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.4s ease;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in { animation: fadeSlideUp 0.24s ease-out forwards; }
+
+    @keyframes sheetUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .sheet-animate { animation: sheetUp 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(255, 255, 255, 0.1);
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #38BDF8, #A855F7);
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(168, 85, 247, 0.6);
+    }
+
+    input[type="date"]::-webkit-calendar-picker-indicator,
+    input[type="time"]::-webkit-calendar-picker-indicator {
+      filter: invert(1) opacity(0.75);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-purple-500/30 selection:text-white">
+
+  <!-- Main Mobile App Shell -->
+  <div id="appShell" class="relative mx-auto min-h-[100dvh] w-full max-w-md bg-night-950/65 sm:border-x sm:border-white/10 sm:shadow-[0_0_60px_rgba(59,130,246,0.14)] flex flex-col pb-24">
+
+    <!-- ==================== TOP HEADER ==================== -->
+    <header class="sticky top-0 z-30 glass-strong px-4 pt-4 pb-3 border-b border-white/10">
+      <div class="flex items-center justify-between gap-3">
+        <!-- Brand & Calendar Trigger -->
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 shadow-lg shadow-purple-500/30">
+              <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </span>
+            <h1 class="text-lg font-extrabold tracking-tight bg-gradient-to-r from-sky-300 via-blue-400 to-purple-400 bg-clip-text text-transparent truncate">
+              Schedule Check
+            </h1>
+          </div>
+          <button id="openCalendarBtn" class="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-sky-300 transition-colors">
+            <svg class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="3" y="4" width="18" height="18" rx="3" />
+              <path d="M16 2v4M8 2v4M3 10h18" />
+            </svg>
+            <span id="headerMonthLabel">December 2026</span>
+            <svg class="w-3 h-3 opacity-70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Right Controls: Install App Button + Progress Ring -->
+        <div class="flex items-center gap-2.5 shrink-0">
+          <button id="installAppBtn" title="Install on Android Home Screen" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-blue-600/25 to-purple-600/25 border border-sky-400/35 text-[11px] font-semibold text-sky-200 hover:border-purple-400/60 hover:text-white active:scale-95 transition-all shadow-sm shadow-blue-500/20">
+            <svg class="w-3.5 h-3.5 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="6" y="2" width="12" height="20" rx="2.5" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v5m0 0l-2-2m2 2l2-2M10 18h4" />
+            </svg>
+            <span class="hidden xs:inline sm:inline">Install</span>
+          </button>
+
+          <!-- Animated SVG Circular Progress Ring -->
+          <div class="relative flex items-center justify-center shrink-0" title="Selected Day Completion">
+            </defs>
+            <circle cx="28" cy="28" r="22" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="4.5" />
+            <circle id="progressRingCircle" class="ring-circle" cx="28" cy="28" r="22" fill="none" stroke="url(#ringGradBlue)" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="138.23" stroke-dashoffset="138.23" />
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <span id="progressRingText" class="text-[11px] font-bold text-white leading-none">0%</span>
+            <span id="progressRingSub" class="text-[9px] text-slate-400 mt-0.5 leading-none">0/0</span>
+          </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Next Goal Countdown Chip -->
+      <div id="nextGoalChipContainer" class="mt-2.5 hidden">
+        <button id="nextGoalChip" class="w-full flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-gradient-to-r from-purple-600/20 via-indigo-600/15 to-blue-600/20 border border-purple-400/25 text-left hover:border-purple-400/50 transition-all">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="h-2 w-2 rounded-full bg-purple-400 shadow-[0_0_8px_#A855F7] shrink-0"></span>
+            <span id="nextGoalTitle" class="text-xs font-medium text-purple-100 truncate">Next Goal</span>
+          </div>
+          <span id="nextGoalCountdown" class="text-[11px] font-semibold text-sky-300 shrink-0">T-minus 0d</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT VIEWS ==================== -->
+    <main class="flex-1 px-4 pt-3 space-y-4">
+
+      <!-- ==================== TAB 1: TODAY ==================== -->
+      <section id="view-today" class="space-y-4 animate-in">
+
+        <!-- 7-Day Date Strip -->
+        <div class="glass rounded-2xl p-3">
+          <div class="flex items-center justify-between mb-2.5">
+            <div class="flex items-center gap-1.5">
+              <button id="prevWeekBtn" class="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 transition" aria-label="Previous Week">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+              </button>
+              <button id="nextWeekBtn" class="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 transition" aria-label="Next Week">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+              </button>
+            </div>
+            <span id="selectedDateReadable" class="text-xs font-semibold text-slate-200">Fri, 11 Dec</span>
+            <button id="jumpTodayBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-blue-500/20 text-sky-300 border border-blue-400/30 hover:bg-blue-500/30 transition">
+              Today
+            </button>
+          </div>
+          <div id="weekStrip" class="grid grid-cols-7 gap-1.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Goal Banner (Visible when selected date has Long-Term Goal(s)) -->
+        <div id="todayGoalBanner" class="hidden rounded-2xl p-3 bg-gradient-to-r from-purple-600/25 via-fuchsia-600/15 to-blue-600/20 border border-purple-400/40 glow-purple">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Category Filter Pills -->
+        <div id="todayCategoryFilters" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Task List Grouped by Day-Phase -->
+        <div id="todayTasksContainer" class="space-y-4">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Daily Log / Wrap-Up Reflection Card (bound to dailyLogs[selectedDate]) -->
+        <div class="glass rounded-2xl overflow-hidden">
+          <div class="flex items-center justify-between px-4 py-3 border-b border-white/5">
+            <div class="flex items-center gap-2">
+              <span class="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-purple-500/20 text-purple-300">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+              </span>
+              <div>
+                <h3 class="text-xs font-bold text-slate-100">Daily Log & Wrap-Up</h3>
+                <p id="dailyLogDateSub" class="text-[10px] text-slate-400">Auto-saves as you type</p>
+              </div>
+            </div>
+            <span id="dailyLogSavedBadge" class="text-[10px] font-semibold text-emerald-400 opacity-0 transition-opacity">Saved ✓</span>
+          </div>
+          <div class="p-3.5">
+            <textarea id="dailyLogTextarea" rows="4" placeholder="Write your daily log, wins, blockers, or reflections for this date..." class="w-full rounded-xl bg-night-900/90 border border-white/10 px-3 py-2.5 text-xs text-slate-100 placeholder-slate-500 leading-relaxed focus:outline-none focus:border-purple-400/60"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: LONG-TERM GOALS ==================== -->
+      <section id="view-goals" class="hidden space-y-4 animate-in">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-white">Long-Term Goals</h2>
+            <p class="text-xs text-slate-400">Target dates glow purple on your calendar</p>
+          </div>
+          <button id="addGoalHeaderBtn" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 text-xs font-semibold text-white shadow-lg shadow-purple-500/25">
+            + New Goal
+          </button>
+        </div>
+
+        <div id="goalsListContainer" class="space-y-3">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: COMBINED NOTES ==================== -->
+      <section id="view-notes" class="hidden space-y-4 animate-in">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-white">Combined Notes</h2>
+            <p class="text-xs text-slate-400">Pinned notes, daily logs & task notes</p>
+          </div>
+          <button id="addNoteHeaderBtn" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 text-xs font-semibold text-white shadow-lg shadow-purple-500/25">
+            + New Note
+          </button>
+        </div>
+
+        <!-- Live Search -->
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8" /><path stroke-linecap="round" d="M21 21l-4.35-4.35" /></svg>
+          <input id="notesSearchInput" type="text" placeholder="Search notes, daily logs, tags..." class="w-full rounded-xl glass pl-10 pr-4 py-2.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-sky-400/60" />
+        </div>
+
+        <!-- Notes Filter Pills -->
+        <div id="notesFilterPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <!-- Populated by JS -->
+        </div>
+
+        <div id="combinedNotesContainer" class="space-y-3">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: RECORDS & DATA ==================== -->
+      <section id="view-records" class="hidden space-y-4 animate-in">
+        <div>
+          <h2 class="text-base font-bold text-white">Records & Analytics</h2>
+          <p class="text-xs text-slate-400">28-day heatmap, history & JSON backup</p>
+        </div>
+
+        <!-- Top Stats Row -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="glass rounded-2xl p-3 text-center">
+            <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Check-offs</p>
+            <p id="statTotalCompleted" class="text-lg font-extrabold text-sky-300 mt-0.5">0</p>
+          </div>
+          <div class="glass rounded-2xl p-3 text-center">
+            <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Active Days</p>
+            <p id="statActiveDays" class="text-lg font-extrabold text-purple-300 mt-0.5">0</p>
+          </div>
+          <div class="glass rounded-2xl p-3 text-center">
+            <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Streak</p>
+            <p id="statStreak" class="text-lg font-extrabold text-emerald-300 mt-0.5">0d</p>
+          </div>
+        </div>
+
+        <!-- 28-Day Activity Heatmap -->
+        <div class="glass rounded-2xl p-3.5">
+          <div class="flex items-center justify-between mb-2.5">
+            <h3 class="text-xs font-bold text-slate-200">28-Day Activity Heatmap</h3>
+            <div class="flex items-center gap-1 text-[10px] text-slate-400">
+              <span>Less</span>
+              <span class="w-2.5 h-2.5 rounded-sm bg-white/5 border border-white/10"></span>
+              <span class="w-2.5 h-2.5 rounded-sm bg-blue-500/40"></span>
+              <span class="w-2.5 h-2.5 rounded-sm bg-blue-500/80"></span>
+              <span class="w-2.5 h-2.5 rounded-sm bg-purple-500"></span>
+              <span>More</span>
+            </div>
+          </div>
+          <div id="heatmapGrid" class="grid grid-cols-7 gap-1.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Per-Category Breakdown -->
+        <div class="glass rounded-2xl p-3.5">
+          <h3 class="text-xs font-bold text-slate-200 mb-2.5">Category Breakdown</h3>
+          <div id="categoryBreakdown" class="grid grid-cols-2 gap-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Data Management Panel -->
+        <div class="glass rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold text-slate-200">Data Backup & Restore</h3>
+            <span class="text-[10px] font-mono text-slate-400">v2.0.0-fresh</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button id="exportJsonBtn" class="flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-xl bg-blue-500/15 border border-blue-400/30 text-sky-300 hover:bg-blue-500/25 transition text-[11px] font-semibold">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+              Export JSON
+            </button>
+            <button id="shareBackupBtn" class="flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-xl bg-purple-500/15 border border-purple-400/30 text-purple-300 hover:bg-purple-500/25 transition text-[11px] font-semibold">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" /></svg>
+              Share Backup
+            </button>
+            <label for="importJsonInput" class="cursor-pointer flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 hover:bg-emerald-500/25 transition text-[11px] font-semibold">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+              Import JSON
+            </label>
+            <input id="importJsonInput" type="file" accept="application/json,.json" class="hidden" />
+          </div>
+        </div>
+
+        <!-- Records History Search & Filters -->
+        <div class="space-y-2.5">
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8" /><path stroke-linecap="round" d="M21 21l-4.35-4.35" /></svg>
+            <input id="recordsSearchInput" type="text" placeholder="Search task history or dates..." class="w-full rounded-xl glass pl-10 pr-4 py-2.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-sky-400/60" />
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="recordsCategorySelect" class="flex-1 rounded-xl glass px-3 py-2 text-xs text-slate-200 bg-night-900 focus:outline-none focus:border-sky-400/60">
+              <option value="All">All Categories</option>
+            </select>
+            <select id="recordsStatusSelect" class="w-32 rounded-xl glass px-3 py-2 text-xs text-slate-200 bg-night-900 focus:outline-none focus:border-sky-400/60">
+              <option value="All">All Status</option>
+              <option value="Completed">Completed</option>
+              <option value="Pending">Pending</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Records List -->
+        <div id="recordsListContainer" class="space-y-2.5">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== FLOATING ACTION BUTTON (FAB) ==================== -->
+    <button id="fabBtn" aria-label="Add New" class="fixed bottom-20 right-4 sm:right-[calc(50%-13rem)] z-40 h-14 w-14 rounded-2xl bg-gradient-to-br from-sky-400 via-blue-600 to-purple-600 text-white flex items-center justify-center glow-fab active:scale-95 transition-transform">
+      <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+      </svg>
+    </button>
+
+    <!-- ==================== BOTTOM NAVIGATION BAR ==================== -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-40 glass-strong border-t border-white/10 px-2 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <div class="grid grid-cols-4 gap-1">
+        <button data-tab="today" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-sky-400 bg-blue-500/10 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
+          <span class="text-[10px] font-semibold mt-0.5">Today</span>
+        </button>
+        <button data-tab="goals" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+          <span class="text-[10px] font-semibold mt-0.5">Goals</span>
+        </button>
+        <button data-tab="notes" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+          <span class="text-[10px] font-semibold mt-0.5">Notes</span>
+        </button>
+        <button data-tab="records" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
+          <span class="text-[10px] font-semibold mt-0.5">Records</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ==================== TASK BOTTOM SHEET MODAL ==================== -->
+  <div id="taskSheetOverlay" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-end justify-center">
+    <div class="w-full max-w-md glass-strong rounded-t-3xl p-5 pb-7 border-t border-white/15 sheet-animate max-h-[90dvh] overflow-y-auto">
+      <div class="w-10 h-1 bg-white/20 rounded-full mx-auto mb-4"></div>
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="taskSheetTitle" class="text-base font-bold text-white">New Task</h3>
+        <button id="closeTaskSheetBtn" class="p-1.5 rounded-lg bg-white/5 text-slate-400 hover:text-white">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <form id="taskForm" class="space-y-3.5">
+        <input type="hidden" id="taskEditId" />
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Task Title</label>
+          <input id="taskTitleInput" type="text" required placeholder="e.g., 30 min SolidWorks assembly" class="w-full rounded-xl bg-night-900 border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-400" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Time (HH:MM)</label>
+            <input id="taskTimeInput" type="time" required value="09:00" class="w-full rounded-xl bg-night-900 border border-white/10 px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Schedule Type</label>
+            <select id="taskRecurringInput" class="w-full rounded-xl bg-night-900 border border-white/10 px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400">
+              <option value="false">Specific Date</option>
+              <option value="true">Daily Recurring</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="taskDateFieldWrap">
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Target Date</label>
+          <input id="taskDateInput" type="date" class="w-full rounded-xl bg-night-900 border border-white/10 px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Category</label>
+          <div id="taskCategoryPicker" class="grid grid-cols-2 gap-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Task Note (Optional)</label>
+          <textarea id="taskNoteInput" rows="2" placeholder="Add personal notes or reminders for this task..." class="w-full rounded-xl bg-night-900 border border-white/10 px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-400"></textarea>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-sm font-bold text-white shadow-lg shadow-purple-500/30 hover:opacity-95 active:scale-[0.99] transition">
+          Save Task
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== GOAL BOTTOM SHEET MODAL ==================== -->
+  <div id="goalSheetOverlay" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-end justify-center">
+    <div class="w-full max-w-md glass-strong rounded-t-3xl p-5 pb-7 border-t border-white/15 sheet-animate max-h-[90dvh] overflow-y-auto">
+      <div class="w-10 h-1 bg-white/20 rounded-full mx-auto mb-4"></div>
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="goalSheetTitle" class="text-base font-bold text-white">New Long-Term Goal</h3>
+        <button id="closeGoalSheetBtn" class="p-1.5 rounded-lg bg-white/5 text-slate-400 hover:text-white">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <form id="goalForm" class="space-y-3.5">
+        <input type="hidden" id="goalEditId" />
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Goal Title</label>
+          <input id="goalTitleInput" type="text" required placeholder="e.g., Release video on 15 Dec 2026" class="w-full rounded-xl bg-night-900 border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-purple-400" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Target Date</label>
+            <input id="goalDateInput" type="date" required class="w-full rounded-xl bg-night-900 border border-white/10 px-3 py-2 text-xs text-white focus:outline-none focus:border-purple-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Category</label>
+            <select id="goalCategoryInput" class="w-full rounded-xl bg-night-900 border border-white/10 px-3 py-2 text-xs text-white focus:outline-none focus:border-purple-400">
+              <!-- Populated by JS -->
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-semibold text-slate-300">Progress</label>
+            <span id="goalProgressVal" class="text-xs font-bold text-purple-300">0%</span>
+          </div>
+          <input id="goalProgressInput" type="range" min="0" max="100" value="0" class="w-full" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Notes / Milestones</label>
+          <textarea id="goalNotesInput" rows="2" placeholder="Key steps or target metrics..." class="w-full rounded-xl bg-night-900 border border-white/10 px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-400"></textarea>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 text-sm font-bold text-white shadow-lg shadow-purple-500/30 hover:opacity-95 transition">
+          Save Goal
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== STANDALONE NOTE BOTTOM SHEET MODAL ==================== -->
+  <div id="noteSheetOverlay" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-end justify-center">
+    <div class="w-full max-w-md glass-strong rounded-t-3xl p-5 pb-7 border-t border-white/15 sheet-animate max-h-[90dvh] overflow-y-auto">
+      <div class="w-10 h-1 bg-white/20 rounded-full mx-auto mb-4"></div>
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="noteSheetTitle" class="text-base font-bold text-white">New Note</h3>
+        <button id="closeNoteSheetBtn" class="p-1.5 rounded-lg bg-white/5 text-slate-400 hover:text-white">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <form id="noteForm" class="space-y-3.5">
+        <input type="hidden" id="noteEditId" />
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Title</label>
+          <input id="noteTitleInput" type="text" required placeholder="e.g., SolidWorks Video Ideas" class="w-full rounded-xl bg-night-900 border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-400" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 items-end">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Tag</label>
+            <input id="noteTagInput" type="text" placeholder="e.g., YouTube Video Ideas" class="w-full rounded-xl bg-night-900 border border-white/10 px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-400" />
+          </div>
+          <label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-night-900 border border-white/10 cursor-pointer">
+            <input id="notePinnedInput" type="checkbox" class="accent-purple-500 w-4 h-4" />
+            <span class="text-xs font-semibold text-slate-200">Pin to top</span>
+          </label>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Note Content</label>
+          <textarea id="noteBodyInput" rows="4" required placeholder="Write your note..." class="w-full rounded-xl bg-night-900 border border-white/10 px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-400"></textarea>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 text-sm font-bold text-white shadow-lg shadow-purple-500/30 hover:opacity-95 transition">
+          Save Note
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== FULL MONTH CALENDAR MODAL ==================== -->
+  <div id="calendarModalOverlay" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm glass-strong rounded-3xl p-4 border border-white/15 animate-in">
+      <div class="flex items-center justify-between mb-3">
+        <button id="calPrevMonth" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+        </button>
+        <h3 id="calMonthTitle" class="text-sm font-bold text-white">December 2026</h3>
+        <button id="calNextMonth" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold text-slate-400 mb-2">
+        <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+      </div>
+      <div id="calendarGrid" class="grid grid-cols-7 gap-1">
+        <!-- Populated by JS -->
+      </div>
+
+      <div class="flex items-center justify-between mt-4 pt-3 border-t border-white/10 text-[11px] text-slate-400">
+        <div class="flex items-center gap-3">
+          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-400"></span>Active/Done</span>
+          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-purple-400 shadow-[0_0_6px_#A855F7]"></span>Goal</span>
+        </div>
+        <button id="closeCalendarModalBtn" class="px-3 py-1 rounded-lg bg-white/10 text-white font-semibold">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== INSTALL APP (ANDROID PWA) MODAL ==================== -->
+  <div id="installModalOverlay" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-md glass-strong rounded-t-3xl sm:rounded-3xl p-5 pb-7 sm:pb-5 border-t sm:border border-white/15 sheet-animate max-h-[90dvh] overflow-y-auto space-y-4">
+      <div class="w-10 h-1 bg-white/20 rounded-full mx-auto sm:hidden"></div>
+
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-white">Add to Android Home Screen</h3>
+          <p class="text-[11px] text-slate-400">Install Schedule Check as a fullscreen app</p>
+        </div>
+        <button id="closeInstallModalBtn" class="p-1.5 rounded-lg bg-white/5 text-slate-400 hover:text-white">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <!-- Live Android Home Screen Icon Preview -->
+      <div class="flex flex-col items-center justify-center py-4 px-3 rounded-2xl bg-night-900/80 border border-white/10">
+        <div class="relative p-1 rounded-[26px] bg-gradient-to-br from-sky-400/30 via-blue-500/20 to-purple-500/40 shadow-[0_0_28px_rgba(139,92,246,0.35)]">
+          <img id="pwaIconPreview" alt="Schedule Check Android Icon" class="w-20 h-20 rounded-[22px] block bg-[#050712]" />
+        </div>
+        <span class="mt-2.5 text-xs font-semibold text-white tracking-tight">Schedule Check</span>
+        <span class="text-[10px] text-slate-400 mt-0.5">Android Adaptive Home Screen Icon</span>
+      </div>
+
+      <!-- Native Install CTA (Shown when beforeinstallprompt is ready) -->
+      <button id="triggerNativeInstallBtn" class="hidden w-full py-3 rounded-xl bg-gradient-to-r from-sky-500 via-blue-600 to-purple-600 text-xs font-bold text-white shadow-lg shadow-purple-500/30 hover:opacity-95 transition">
+        Install Now on Android
+      </button>
+
+      <!-- 3-Step Android Chrome Instructions -->
+      <div class="space-y-2.5">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">How to Install on Android Chrome</p>
+        <div class="space-y-2 text-xs text-slate-200">
+          <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-white/[0.03] border border-white/10">
+            <span class="h-5 w-5 rounded-full bg-blue-500/20 border border-sky-400/40 text-sky-300 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">1</span>
+            <p class="leading-relaxed">Open your hosted <strong>Schedule Check</strong> URL in <strong>Chrome</strong> on Android.</p>
+          </div>
+          <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-white/[0.03] border border-white/10">
+            <span class="h-5 w-5 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-indigo-300 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">2</span>
+            <p class="leading-relaxed">Tap the <strong>⋮</strong> menu icon in the top-right corner of Chrome.</p>
+          </div>
+          <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-white/[0.03] border border-white/10">
+            <span class="h-5 w-5 rounded-full bg-purple-500/20 border border-purple-400/40 text-purple-300 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
+            <p class="leading-relaxed">Tap <strong>"Add to Home screen"</strong> or <strong>"Install app"</strong> and confirm.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hosting Helper Downloads for GitHub Pages / Netlify -->
+      <div class="pt-3 border-t border-white/10 space-y-2">
+        <p class="text-[11px] text-slate-400 leading-relaxed">
+          Hosting on <strong>GitHub Pages</strong> or <strong>Netlify</strong>? Drop <code class="text-sky-300">index.html</code> alongside these two files for native offline PWA install:
+        </p>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="downloadManifestBtn" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-blue-500/15 border border-blue-400/30 text-sky-300 hover:bg-blue-500/25 transition text-[11px] font-semibold">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+            manifest.json
+          </button>
+          <button id="downloadSwBtn" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-purple-500/15 border border-purple-400/30 text-purple-300 hover:bg-purple-500/25 transition text-[11px] font-semibold">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+            sw.js
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] hidden px-4 py-2.5 rounded-xl glass-strong border border-sky-400/40 text-xs font-semibold text-white shadow-xl shadow-blue-500/20 whitespace-nowrap">
+    Saved!
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ---------- CONSTANTS & CATEGORIES ---------- */
+      const STORAGE_KEY = 'schedule_check_v2_0_fresh';
+      const DEFAULT_ACTIVE_DATE = '2026-12-11';
+
+      const CATEGORIES = [
+        { name: 'Health & Grooming', color: '#10B981' },
+        { name: 'CAD & YouTube', color: '#06B6D4' },
+        { name: 'Productivity', color: '#3B82F6' },
+        { name: 'Finance & Trading', color: '#F59E0B' },
+        { name: 'Reading & Mind', color: '#A855F7' },
+        { name: 'Anti-Scroll', color: '#EC4899' }
+      ];
+
+      /* ---------- PRELOADED EXACT USER DATASET ---------- */
+      const INITIAL_DATA = {
+        version: '2.0.0-fresh',
+        tasks: [
+          {
+            id: 't1',
+            title: '15-min Indoor Workout & Anti-Pollution Skincare Wash',
+            time: '06:00',
+            category: 'Health & Grooming',
+            recurring: true,
+            alert: true,
+            createdDate: '2026-01-01',
+            targetDate: null
+          },
+          {
+            id: 't3',
+            title: 'Lunch Break — 10-min Puzzle Solving or Card Sleights',
+            time: '13:00',
+            category: 'Reading & Mind',
+            recurring: true,
+            alert: true,
+            createdDate: '2026-01-01',
+            targetDate: null
+          },
+          {
+            id: 't4',
+            title: 'Evening Metro Commute — Watch CAD/Modeling Tutorial or Finance Lesson',
+            time: '17:30',
+            category: 'Finance & Trading',
+            recurring: true,
+            alert: true,
+            createdDate: '2026-01-01',
+            targetDate: null
+          },
+          {
+            id: 't6',
+            title: 'Deep Work — CAD/3D Modeling for YouTube (Dec 10 Launch) or Chart Study',
+            time: '20:00',
+            category: 'CAD & YouTube',
+            recurring: true,
+            alert: true,
+            createdDate: '2026-01-01',
+            targetDate: null
+          },
+          {
+            id: 't7',
+            title: 'Wind Down — Novel Reading in Bed (No Screens)',
+            time: '21:30',
+            category: 'Reading & Mind',
+            recurring: true,
+            alert: true,
+            createdDate: '2026-01-01',
+            targetDate: null
+          },
+          {
+            id: 't_1796657833510',
+            title: 'Guidance for CAD software (RVM CAD)',
+            time: '18:06',
+            category: 'CAD & YouTube',
+            recurring: false,
+            alert: true,
+            targetDate: '2026-12-08',
+            createdDate: '2026-12-08'
+          },
+          {
+            id: 't_1796660396118',
+            title: 'Open a demat account (Groww)',
+            time: '19:10',
+            category: 'Finance & Trading',
+            recurring: false,
+            alert: true,
+            targetDate: '2026-12-08',
+            createdDate: '2026-12-08'
+          },
+          {
+            id: 't_1796703220564',
+            title: 'Audit discussion',
+            time: '11:30',
+            category: 'Health & Grooming',
+            recurring: false,
+            alert: true,
+            targetDate: '2026-12-08',
+            createdDate: '2026-12-08'
+          },
+          {
+            id: 't_dec09_yt',
+            title: 'Model & Record Video #1: SolidWorks Universal Joint Assembly (Dec 10 Launch)',
+            time: '20:00',
+            category: 'CAD & YouTube',
+            recurring: false,
+            alert: true,
+            targetDate: '2026-12-09',
+            createdDate: '2026-12-09'
+          },
+          {
+            id: 't_dec10_pub',
+            title: 'Publish Video #1 (Universal Joint) on YouTube + Pick First Novel',
+            time: '20:30',
+            category: 'CAD & YouTube',
+            recurring: false,
+            alert: true,
+            targetDate: '2026-12-10',
+            createdDate: '2026-12-09'
+          },
+          {
+            id: 't_dec15_trade',
+            title: 'Start Live Trading on Groww (Post-Paper Trading & Risk Check)',
+            time: '09:15',
+            category: 'Finance & Trading',
+            recurring: false,
+            alert: true,
+            targetDate: '2026-12-15',
+            createdDate: '2026-12-09'
+          },
+          {
+            id: 't_1796956054760',
+            title: 'Update resume',
+            time: '10:00',
+            category: 'CAD & YouTube',
+            recurring: false,
+            alert: true,
+            targetDate: '2026-12-11',
+            createdDate: '2026-12-11'
+          },
+          {
+            id: 't_1796956082078',
+            title: 'Update linkedin',
+            time: '19:00',
+            category: 'CAD & YouTube',
+            recurring: false,
+            alert: true,
+            targetDate: '2026-12-11',
+            createdDate: '2026-12-11'
+          },
+          {
+            id: 't_1796956284437',
+            title: 'Debugging ansys errors',
+            time: '20:01',
+            category: 'CAD & YouTube',
+            recurring: false,
+            alert: true,
+            targetDate: '2026-12-11',
+            createdDate: '2026-12-11'
+          },
+          {
+            id: 't_1796956405899',
+            title: 'Finance note making',
+            time: '18:00',
+            category: 'Finance & Trading',
+            recurring: false,
+            alert: true,
+            targetDate: '2026-12-11',
+            createdDate: '2026-12-11'
+          },
+          {
+            id: 't_1796961254290',
+            title: 'Searching for cad modellers free',
+            time: '17:23',
+            category: 'CAD & YouTube',
+            recurring: false,
+            alert: true,
+            targetDate: '2026-12-11',
+            createdDate: '2026-12-11'
+          },
+          {
+            id: 't_1796975396726',
+            title: 'Update the checklist app',
+            time: '13:20',
+            category: 'Anti-Scroll',
+            recurring: false,
+            alert: true,
+            targetDate: '2026-12-11',
+            createdDate: '2026-12-11'
+          }
+        ],
+        completions: {
+          '2026-12-07': { t1: true, t3: true, t4: true, t6: true, t7: false },
+          '2026-12-08': { t1: true, t_1796703220564: true, t3: true, t4: true, t_1796657833510: true, t_1796660396118: true, t6: true },
+          '2026-12-09': { t1: true, t3: true, t4: true, t6: true },
+          '2026-12-10': { t1: true, t3: true, t4: true, t6: true, t_dec10_pub: true },
+          '2026-12-11': { t_1796956082078: false, t_1796956054760: true }
+        },
+        dailyLogs: {
+          '2026-12-07': "1. Setup for SolidWorks - Done\n2. Still couldn't find any particular novel and book to read.\n3. Basics of finance covered (Good YouTube channel has been found)",
+          '2026-12-08': "Okay okay day couldn't get the 25 min exercise so did only 15 min after waking up late.\nIn my internship I have to organise the time appropriately as well.\nIn RVM CAD got admission in NX CAD software starting from 4 Jan 2027.\nStill couldn't find any good novel.\nSolidWorks topics selected: 1. Universal joints. 2. Bench vise.\nIn finance learned about liquidity, long term finance, short selling trading and investments and so on. Opened a demat account on Groww (Plan to start trading around 15 December).",
+          '2026-12-09': "Installing ansys and solidworks is having licensing issues couldn't make the video because installation and official documentation took till 12 pm ",
+          '2026-12-10': "First time learning ansys .\nTook a lot couldn't gasp everything,i learned basics and everything but most of the time was spent on debugging software errors and all.\n\nStill the error where solutions or analysis calculations give error remains .\nSo made a small spaceclaim modelling video with assembly and uploaded it today at 11:50.\n"
+        },
+        notes: [
+          {
+            id: 'n_1796749526768',
+            title: 'YouTube video topics.',
+            tag: 'YouTube Video Ideas',
+            body: 'Solidworks topics selected \n1. Universal joints.\n2. Bench vise.',
+            pinned: true,
+            updatedAt: '2026-12-08T17:06:10.000Z'
+          },
+          {
+            id: 'n1',
+            title: 'YouTube Launch Plan (Dec 10)',
+            tag: 'YouTube Video Ideas',
+            body: '1. Modeling a precision sheet-metal punch & die block in SolidWorks.\n2. Designing a knurled shaft with CNC groove profile.\nKeep videos crisp (5–8 mins), record voiceover after 8 PM.',
+            pinned: true,
+            updatedAt: '2026-12-07T15:18:12.201Z'
+          },
+          {
+            id: 'n_dec09_milestones',
+            title: 'Key December & January Milestones',
+            tag: 'Finance & Trading Notes',
+            body: '• Dec 10, 2026: YouTube Channel Launch (Video 1: Universal Joint -> Video 2: Bench Vise)\n• Dec 15, 2026: Begin active trading on Groww (Liquidity, long-term investing, short-selling mechanics)\n• Jan 4, 2027: NX CAD training starts at RVM CAD\n• Book queue: Project Hail Mary / Mistborn / The Psychology of Money',
+            pinned: true,
+            updatedAt: '2026-12-09T13:58:00.000Z'
+          },
+          {
+            id: 'n2',
+            title: 'Note for 8-12-26',
+            tag: 'Daily Reflection',
+            body: '(7-12-26)\n1. Goals for next day - complete the structure and topic for youtube video.\n2. Making the audit preparation in the internship.\n3. Try to find a good novel or book.',
+            pinned: false,
+            updatedAt: '2026-12-07T15:35:09.894Z'
+          }
+        ],
+        goals: [
+          {
+            id: 'g_yt_launch',
+            title: 'YouTube Channel Launch (Video 1: Universal Joint -> Video 2: Bench Vise)',
+            targetDate: '2026-12-10',
+            category: 'CAD & YouTube',
+            progress: 100,
+            completed: true,
+            notes: 'Uploaded SpaceClaim modeling assembly video; SolidWorks Universal Joint & Bench Vise next.'
+          },
+          {
+            id: 'g_groww_trade',
+            title: 'Start Live Trading on Groww (Post-Paper Trading & Risk Check)',
+            targetDate: '2026-12-15',
+            category: 'Finance & Trading',
+            progress: 45,
+            completed: false,
+            notes: 'Demat account opened on Groww. Focus on liquidity, long-term investing & risk management.'
+          },
+          {
+            id: 'g_nx_cad',
+            title: 'NX CAD Training Starts at RVM CAD',
+            targetDate: '2027-01-04',
+            category: 'CAD & YouTube',
+            progress: 20,
+            completed: false,
+            notes: 'Admission confirmed at RVM CAD starting 4 Jan 2027.'
+          }
+        ],
+        notifiedToday: {
+          '2026-12-11_t_1796975396726_13:20': true
+        },
+        webhookConfig: {
+          url: '',
+          autoSync: false
+        },
+        theme: 'dark'
+      };
+
+      /* ---------- DATE & FORMAT HELPERS ---------- */
+      function toDateStr(d) {
+        const yr = d.getFullYear();
+        const mo = String(d.getMonth() + 1).padStart(2, '0');
+        const dy = String(d.getDate()).padStart(2, '0');
+        return `${yr}-${mo}-${dy}`;
+      }
+
+      function parseDateStr(str) {
+        const [y, m, d] = str.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      function addDays(dateStr, days) {
+        const d = parseDateStr(dateStr);
+        d.setDate(d.getDate() + days);
+        return toDateStr(d);
+      }
+
+      function formatReadableDate(dateStr) {
+        const d = parseDateStr(dateStr);
+        return d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' });
+      }
+
+      function formatMonthYear(dateStr) {
+        const d = parseDateStr(dateStr);
+        return d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      }
+
+      function daysBetween(fromStr, toStr) {
+        return Math.round((parseDateStr(toStr) - parseDateStr(fromStr)) / (1000 * 60 * 60 * 24));
+      }
+
+      function formatTimer(sec) {
+        const s = Math.max(0, Math.floor(sec || 0));
+        const m = Math.floor(s / 60);
+        const rem = s % 60;
+        return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+      }
+
+      function getPhaseFromTime(timeStr) {
+        const hr = parseInt((timeStr || '09:00').split(':')[0], 10);
+        if (isNaN(hr)) return 'Morning';
+        if (hr < 12) return 'Morning';
+        if (hr < 17) return 'Afternoon';
+        return 'Evening / Night';
+      }
+
+      function uid(prefix = 'id') {
+        return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      }
+
+      function getCategoryColor(name) {
+        const found = CATEGORIES.find(c => c.name === name);
+        return found ? found.color : '#3B82F6';
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function haptic(ms = 15) {
+        try { if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {}
+      }
+
+      /* ---------- STATE ---------- */
+      let state = null;
+      let ui = {
+        activeTab: 'today',
+        selectedDate: DEFAULT_ACTIVE_DATE,
+        weekStartDate: addDays(DEFAULT_ACTIVE_DATE, -3),
+        calendarViewDate: DEFAULT_ACTIVE_DATE,
+        todayCategoryFilter: 'All',
+        notesFilter: 'All',
+        notesSearch: '',
+        recordsSearch: '',
+        recordsCategory: 'All',
+        recordsStatus: 'All',
+        selectedTaskCategory: CATEGORIES[0].name,
+        expandedTaskNotes: new Set(),
+        activeTimerTaskId: null
+      };
+
+      let timerInterval = null;
+
+      /* ---------- STORAGE ---------- */
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            state = normalizeState(parsed);
+            return;
+          }
+        } catch (err) {
+          console.error('Failed to load localStorage:', err);
+        }
+        state = JSON.parse(JSON.stringify(INITIAL_DATA));
+        saveState();
+      }
+
+      function normalizeState(raw) {
+        return {
+          version: raw.version || '2.0.0-fresh',
+          tasks: Array.isArray(raw.tasks) ? raw.tasks : [],
+          completions: raw.completions && typeof raw.completions === 'object' ? raw.completions : {},
+          dailyLogs: raw.dailyLogs && typeof raw.dailyLogs === 'object' ? raw.dailyLogs : {},
+          notes: Array.isArray(raw.notes) ? raw.notes : [],
+          goals: Array.isArray(raw.goals) ? raw.goals : JSON.parse(JSON.stringify(INITIAL_DATA.goals)),
+          notifiedToday: raw.notifiedToday && typeof raw.notifiedToday === 'object' ? raw.notifiedToday : {},
+          webhookConfig: raw.webhookConfig && typeof raw.webhookConfig === 'object' ? raw.webhookConfig : { url: '', autoSync: false },
+          theme: raw.theme || 'dark'
+        };
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          showToast('Storage full — export JSON backup');
+        }
+      }
+
+      /* ---------- TASK RESOLUTION & COMPLETION HELPERS ---------- */
+      function getTasksForDate(dateStr) {
+        return state.tasks
+          .filter(t => {
+            if (t.recurring) {
+              return !t.createdDate || t.createdDate <= dateStr;
+            }
+            return t.targetDate === dateStr;
+          })
+          .sort((a, b) => (a.time || '23:59').localeCompare(b.time || '23:59'));
+      }
+
+      function isTaskCompletedOn(taskId, dateStr) {
+        return Boolean(state.completions[dateStr] && state.completions[dateStr][taskId] === true);
+      }
+
+      function setTaskCompletedOn(taskId, dateStr, val) {
+        if (!state.completions[dateStr]) state.completions[dateStr] = {};
+        state.completions[dateStr][taskId] = Boolean(val);
+      }
+
+      /* ---------- TOAST ---------- */
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+      }
+
+      /* ---------- FOCUS TIMER ---------- */
+      function toggleTaskTimer(taskId) {
+        if (ui.activeTimerTaskId === taskId) {
+          ui.activeTimerTaskId = null;
+          clearInterval(timerInterval);
+          timerInterval = null;
+          saveState();
+          renderAll();
+          return;
+        }
+        ui.activeTimerTaskId = taskId;
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+          const task = state.tasks.find(t => t.id === ui.activeTimerTaskId);
+          if (!task) {
+            ui.activeTimerTaskId = null;
+            clearInterval(timerInterval);
+            return;
+          }
+          task.elapsedSec = (task.elapsedSec || 0) + 1;
+          saveState();
+          const badge = document.querySelector(`[data-timer-display="${task.id}"]`);
+          if (badge) badge.textContent = formatTimer(task.elapsedSec);
+        }, 1000);
+        haptic(10);
+        renderAll();
+      }
+
+      function resetTaskTimer(taskId) {
+        const task = state.tasks.find(t => t.id === taskId);
+        if (!task) return;
+        if (ui.activeTimerTaskId === taskId) {
+          ui.activeTimerTaskId = null;
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+        task.elapsedSec = 0;
+        saveState();
+        renderAll();
+      }
+
+      /* ---------- RENDER: HEADER ---------- */
+      function renderHeader() {
+        document.getElementById('headerMonthLabel').textContent = formatMonthYear(ui.selectedDate);
+
+        const dayTasks = getTasksForDate(ui.selectedDate);
+        const total = dayTasks.length;
+        const done = dayTasks.filter(t => isTaskCompletedOn(t.id, ui.selectedDate)).length;
+        const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+
+        const circumference = 2 * Math.PI * 22;
+        const offset = circumference - (pct / 100) * circumference;
+        const ring = document.getElementById('progressRingCircle');
+        ring.style.strokeDashoffset = offset;
+        ring.setAttribute('stroke', pct === 100 && total > 0 ? 'url(#ringGradPurple)' : 'url(#ringGradBlue)');
+
+        document.getElementById('progressRingText').textContent = `${pct}%`;
+        document.getElementById('progressRingSub').textContent = `${done}/${total}`;
+
+        // Next Goal Countdown Chip
+        const upcoming = state.goals
+          .filter(g => !g.completed)
+          .sort((a, b) => a.targetDate.localeCompare(b.targetDate));
+        const chipWrap = document.getElementById('nextGoalChipContainer');
+        if (upcoming.length > 0) {
+          const next = upcoming[0];
+          const diff = daysBetween(DEFAULT_ACTIVE_DATE, next.targetDate);
+          const diffText = diff === 0 ? 'Today!' : diff > 0 ? `T-minus ${diff}d` : `${Math.abs(diff)}d past`;
+          document.getElementById('nextGoalTitle').textContent = next.title;
+          document.getElementById('nextGoalCountdown').textContent = diffText;
+          chipWrap.classList.remove('hidden');
+        } else {
+          chipWrap.classList.add('hidden');
+        }
+      }
+
+      /* ---------- RENDER: TODAY TAB ---------- */
+      function renderTodayTab() {
+        document.getElementById('selectedDateReadable').textContent =
+          ui.selectedDate === DEFAULT_ACTIVE_DATE
+            ? `Today • ${formatReadableDate(ui.selectedDate)}`
+            : formatReadableDate(ui.selectedDate);
+
+        // 7-Day Date Strip
+        const weekStrip = document.getElementById('weekStrip');
+        const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        let stripHtml = '';
+
+        for (let i = 0; i < 7; i++) {
+          const dStr = addDays(ui.weekStartDate, i);
+          const dObj = parseDateStr(dStr);
+          const isSelected = dStr === ui.selectedDate;
+          const isToday = dStr === DEFAULT_ACTIVE_DATE;
+          const hasSpecificOrLog =
+            state.tasks.some(t => !t.recurring && t.targetDate === dStr) ||
+            Boolean(state.dailyLogs[dStr] && state.dailyLogs[dStr].trim()) ||
+            Boolean(state.completions[dStr] && Object.values(state.completions[dStr]).some(Boolean));
+          const hasGoal = state.goals.some(g => g.targetDate === dStr);
+
+          stripHtml += `
+            <button data-select-date="${dStr}" class="flex flex-col items-center py-2 rounded-xl transition-all ${
+              isSelected
+                ? 'bg-gradient-to-b from-blue-600 to-purple-600 text-white glow-blue scale-[1.03]'
+                : isToday
+                ? 'bg-blue-500/15 border border-sky-400/40 text-sky-200'
+                : 'bg-white/[0.03] hover:bg-white/[0.07] text-slate-300'
+            }">
+              <span class="text-[10px] font-medium opacity-80">${dayNames[dObj.getDay()]}</span>
+              <span class="text-sm font-bold mt-0.5">${dObj.getDate()}</span>
+              <div class="flex items-center gap-1 mt-1 h-1.5">
+                ${hasSpecificOrLog ? `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white' : 'bg-sky-400'}"></span>` : ''}
+                ${hasGoal ? `<span class="w-1.5 h-1.5 rounded-full bg-purple-400 shadow-[0_0_6px_#C084FC]"></span>` : ''}
+              </div>
+            </button>
+          `;
+        }
+        weekStrip.innerHTML = stripHtml;
+
+        // Goal Banner
+        const goalsToday = state.goals.filter(g => g.targetDate === ui.selectedDate);
+        const banner = document.getElementById('todayGoalBanner');
+        if (goalsToday.length > 0) {
+          banner.classList.remove('hidden');
+          banner.innerHTML = goalsToday.map(g => `
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-purple-300 text-sm">★</span>
+                <div class="min-w-0">
+                  <p class="text-[10px] uppercase tracking-wider font-bold text-purple-300">Long-Term Goal Target</p>
+                  <p class="text-xs font-bold text-white truncate">${escapeHtml(g.title)}</p>
+                </div>
+              </div>
+              <span class="text-xs font-bold text-sky-300 shrink-0">${g.progress}%</span>
+            </div>
+          `).join('<div class="my-2 border-t border-white/10"></div>');
+        } else {
+          banner.classList.add('hidden');
+        }
+
+        // Category Filter Pills
+        const filterContainer = document.getElementById('todayCategoryFilters');
+        const pillList = ['All', ...CATEGORIES.map(c => c.name)];
+        filterContainer.innerHTML = pillList.map(cat => {
+          const active = ui.todayCategoryFilter === cat;
+          const color = cat === 'All' ? '#38BDF8' : getCategoryColor(cat);
+          return `
+            <button data-today-filter="${escapeHtml(cat)}" class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold transition-all border ${
+              active ? 'text-white' : 'text-slate-300 bg-white/[0.03] border-white/10 hover:bg-white/[0.08]'
+            }" style="${active ? `background:${color}33; border-color:${color}; box-shadow: 0 0 12px ${color}40;` : ''}">
+              ${escapeHtml(cat)}
+            </button>
+          `;
+        }).join('');
+
+        // Tasks Grouped by Day Phase
+        let dayTasks = getTasksForDate(ui.selectedDate);
+        if (ui.todayCategoryFilter !== 'All') {
+          dayTasks = dayTasks.filter(t => t.category === ui.todayCategoryFilter);
+        }
+
+        const container = document.getElementById('todayTasksContainer');
+        if (dayTasks.length === 0) {
+          container.innerHTML = `
+            <div class="glass rounded-2xl p-8 text-center">
+              <p class="text-sm font-semibold text-slate-200">No tasks for this filter</p>
+              <p class="text-xs text-slate-400 mt-1">Tap the glowing + button to schedule a task.</p>
+            </div>
+          `;
+        } else {
+          const phases = ['Morning', 'Afternoon', 'Evening / Night'];
+          let html = '';
+          phases.forEach(phase => {
+            const phaseTasks = dayTasks.filter(t => getPhaseFromTime(t.time) === phase);
+            if (phaseTasks.length === 0) return;
+            const doneCount = phaseTasks.filter(t => isTaskCompletedOn(t.id, ui.selectedDate)).length;
+            html += `
+              <div class="space-y-2">
+                <div class="flex items-center justify-between px-1">
+                  <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400">${phase}</h3>
+                  <span class="text-[10px] text-slate-500">${doneCount}/${phaseTasks.length}</span>
+                </div>
+                <div class="space-y-2.5">
+                  ${phaseTasks.map(renderTaskCard).join('')}
+                </div>
+              </div>
+            `;
+          });
+          container.innerHTML = html;
+        }
+
+        // Daily Log Textarea
+        document.getElementById('dailyLogDateSub').textContent = `Log for ${formatReadableDate(ui.selectedDate)} • Auto-saves`;
+        document.getElementById('dailyLogTextarea').value = state.dailyLogs[ui.selectedDate] || '';
+      }
+
+      function renderTaskCard(task) {
+        const catColor = getCategoryColor(task.category);
+        const completed = isTaskCompletedOn(task.id, ui.selectedDate);
+        const isNoteOpen = ui.expandedTaskNotes.has(task.id);
+        const isRunning = ui.activeTimerTaskId === task.id;
+        const hasNote = Boolean(task.note && task.note.trim());
+
+        return `
+          <div class="glass rounded-2xl p-3.5 transition-all ${completed ? 'opacity-70' : ''}">
+            <div class="flex items-start gap-3">
+              <!-- Checkbox -->
+              <button data-toggle-task="${task.id}" aria-label="Toggle Complete" class="mt-0.5 h-6 w-6 shrink-0 rounded-lg border-2 flex items-center justify-center transition-all ${
+                completed
+                  ? 'bg-gradient-to-br from-sky-400 to-purple-500 border-transparent shadow-[0_0_12px_rgba(139,92,246,0.5)]'
+                  : 'border-slate-500 hover:border-sky-400 bg-white/[0.02]'
+              }">
+                ${completed ? `<svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>` : ''}
+              </button>
+
+              <!-- Task Content -->
+              <div class="flex-1 min-w-0">
+                <p class="text-sm font-semibold leading-snug ${completed ? 'line-through text-slate-400' : 'text-slate-100'}">
+                  ${escapeHtml(task.title)}
+                </p>
+
+                <!-- Meta Row: Time, Recurring, Category, Timer, Note -->
+                <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/5 border border-white/10 text-sky-300">
+                    🕒 ${escapeHtml(task.time || '--:--')}
+                  </span>
+
+                  ${task.recurring ? `
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-500/15 border border-purple-400/30 text-purple-300">
+                      Daily
+                    </span>
+                  ` : ''}
+
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border" style="color:${catColor}; background:${catColor}1A; border-color:${catColor}44;">
+                    ${escapeHtml(task.category)}
+                  </span>
+
+                  <!-- Inline Focus Timer -->
+                  <div class="inline-flex items-center rounded-full border overflow-hidden ${
+                    isRunning ? 'bg-purple-500/25 border-purple-400 text-purple-200' : 'bg-white/5 border-white/10 text-slate-300'
+                  }">
+                    <button data-timer-task="${task.id}" class="px-2 py-0.5 text-[10px] font-semibold hover:bg-white/10 transition flex items-center gap-1">
+                      <span>${isRunning ? '⏸' : '▶'}</span>
+                      <span data-timer-display="${task.id}">${formatTimer(task.elapsedSec)}</span>
+                    </button>
+                    ${(task.elapsedSec || 0) > 0 ? `
+                      <button data-timer-reset="${task.id}" title="Reset Timer" class="px-1.5 py-0.5 text-[9px] border-l border-white/10 hover:bg-white/10 text-slate-400 hover:text-white">↺</button>
+                    ` : ''}
+                  </div>
+
+                  <!-- Expandable Note Toggle -->
+                  <button data-toggle-note="${task.id}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border transition ${
+                    hasNote
+                      ? 'bg-sky-500/15 border-sky-400/40 text-sky-300'
+                      : 'bg-white/5 border-white/10 text-slate-400 hover:text-slate-200'
+                  }">
+                    📝 ${hasNote ? 'Note' : '+Note'}
+                  </button>
+                </div>
+              </div>
+
+              <!-- Dedicated Edit & Remove Buttons -->
+              <div class="flex items-center gap-1 shrink-0">
+                <button data-edit-task="${task.id}" title="Edit Task" class="p-1.5 rounded-lg bg-white/5 hover:bg-blue-500/20 text-slate-300 hover:text-sky-300 transition">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                </button>
+                <button data-delete-task="${task.id}" title="Remove Task" class="p-1.5 rounded-lg bg-white/5 hover:bg-rose-500/20 text-slate-300 hover:text-rose-400 transition">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Expandable Task-Specific Note Editor -->
+            ${isNoteOpen ? `
+              <div class="mt-3 pt-2.5 border-t border-white/10">
+                <textarea data-task-note-input="${task.id}" rows="2" placeholder="Add personal notes for this task (auto-saves)..." class="w-full rounded-xl bg-night-900/80 border border-white/10 px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-400/60">${escapeHtml(task.note || '')}</textarea>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      /* ---------- RENDER: GOALS TAB ---------- */
+      function renderGoalsTab() {
+        const container = document.getElementById('goalsListContainer');
+        if (state.goals.length === 0) {
+          container.innerHTML = `<div class="glass rounded-2xl p-8 text-center text-xs text-slate-400">No long-term goals yet. Tap + New Goal to add one.</div>`;
+          return;
+        }
+
+        const sorted = [...state.goals].sort((a, b) => Number(a.completed) - Number(b.completed) || a.targetDate.localeCompare(b.targetDate));
+        container.innerHTML = sorted.map(g => {
+          const diff = daysBetween(DEFAULT_ACTIVE_DATE, g.targetDate);
+          const badgeText = g.completed ? 'Completed' : diff === 0 ? 'Due Today' : diff > 0 ? `T-minus ${diff}d` : `${Math.abs(diff)}d past`;
+          const catColor = getCategoryColor(g.category);
+
+          return `
+            <div class="glass rounded-2xl p-4 space-y-3 ${g.completed ? 'opacity-70' : 'border-purple-500/25'}">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/20 text-purple-300 border border-purple-400/30">${badgeText}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border" style="color:${catColor}; background:${catColor}1A; border-color:${catColor}44;">${escapeHtml(g.category)}</span>
+                  </div>
+                  <h3 class="text-sm font-bold text-white mt-1.5 ${g.completed ? 'line-through text-slate-400' : ''}">${escapeHtml(g.title)}</h3>
+                  <p class="text-[11px] text-slate-400 mt-0.5">Target: ${formatReadableDate(g.targetDate)}, ${g.targetDate.slice(0, 4)}</p>
+                </div>
+
+                <div class="flex items-center gap-1 shrink-0">
+                  <button data-toggle-goal="${g.id}" title="Toggle Complete" class="p-1.5 rounded-lg bg-white/5 hover:bg-emerald-500/20 text-slate-300 hover:text-emerald-300 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                  </button>
+                  <button data-edit-goal="${g.id}" title="Edit Goal" class="p-1.5 rounded-lg bg-white/5 hover:bg-blue-500/20 text-slate-300 hover:text-sky-300 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                  </button>
+                  <button data-delete-goal="${g.id}" title="Delete Goal" class="p-1.5 rounded-lg bg-white/5 hover:bg-rose-500/20 text-slate-300 hover:text-rose-400 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Interactive Progress Slider -->
+              <div>
+                <div class="flex justify-between text-[11px] mb-1">
+                  <span class="text-slate-400">Progress</span>
+                  <span class="font-bold text-sky-300">${g.progress}%</span>
+                </div>
+                <input type="range" min="0" max="100" value="${g.progress}" data-goal-slider="${g.id}" class="w-full" />
+              </div>
+
+              ${g.notes ? `<p class="text-xs text-slate-300 bg-night-900/60 rounded-xl p-2.5 whitespace-pre-wrap">${escapeHtml(g.notes)}</p>` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+
+      /* ---------- RENDER: COMBINED NOTES TAB ---------- */
+      function renderNotesTab() {
+        const filterPills = ['All', 'Standalone Notes', 'Daily Logs', 'Task Notes'];
+        document.getElementById('notesFilterPills').innerHTML = filterPills.map(f => {
+          const active = ui.notesFilter === f;
+          return `
+            <button data-notes-filter="${f}" class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold transition border ${
+              active
+                ? 'bg-blue-500/25 border-sky-400 text-white'
+                : 'text-slate-300 bg-white/[0.03] border-white/10 hover:bg-white/[0.08]'
+            }">${f}</button>
+          `;
+        }).join('');
+
+        const q = ui.notesSearch.trim().toLowerCase();
+        const sections = [];
+
+        // 1. Standalone Notes
+        if (ui.notesFilter === 'All' || ui.notesFilter === 'Standalone Notes') {
+          const standalone = [...state.notes]
+            .sort((a, b) => Number(b.pinned) - Number(a.pinned) || (b.updatedAt || '').localeCompare(a.updatedAt || ''))
+            .filter(n => !q || (n.title || '').toLowerCase().includes(q) || (n.body || '').toLowerCase().includes(q) || (n.tag || '').toLowerCase().includes(q));
+
+          standalone.forEach(n => {
+            sections.push(`
+              <div class="glass rounded-2xl p-3.5 space-y-2 ${n.pinned ? 'border-purple-400/35' : ''}">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    ${n.pinned ? `<span class="text-xs" title="Pinned">📌</span>` : ''}
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-500/15 border border-purple-400/30 text-purple-300">
+                      ${escapeHtml(n.tag || 'Note')}
+                    </span>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button data-pin-note="${n.id}" title="Toggle Pin" class="p-1 rounded-lg bg-white/5 hover:bg-purple-500/20 text-xs ${n.pinned ? 'text-purple-300' : 'text-slate-400'}">📌</button>
+                    <button data-edit-note="${n.id}" title="Edit Note" class="p-1.5 rounded-lg bg-white/5 hover:bg-blue-500/20 text-slate-300 hover:text-sky-300">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                    </button>
+                    <button data-delete-note="${n.id}" title="Delete Note" class="p-1.5 rounded-lg bg-white/5 hover:bg-rose-500/20 text-slate-300 hover:text-rose-400">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                    </button>
+                  </div>
+                </div>
+                <h4 class="text-xs font-bold text-white">${escapeHtml(n.title)}</h4>
+                <p class="text-xs text-slate-300 whitespace-pre-wrap leading-relaxed">${escapeHtml(n.body)}</p>
+              </div>
+            `);
+          });
+        }
+
+        // 2. Daily Logs
+        if (ui.notesFilter === 'All' || ui.notesFilter === 'Daily Logs') {
+          const logEntries = Object.entries(state.dailyLogs)
+            .filter(([_, body]) => body && body.trim())
+            .sort((a, b) => b[0].localeCompare(a[0]))
+            .filter(([date, body]) => !q || date.includes(q) || body.toLowerCase().includes(q));
+
+          logEntries.forEach(([date, body]) => {
+            sections.push(`
+              <div class="glass rounded-2xl p-3.5 space-y-2 border-sky-400/20">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/15 border border-sky-400/30 text-sky-300">Daily Log</span>
+                  <button data-jump-date="${date}" class="text-[11px] font-semibold text-sky-300 hover:underline">${formatReadableDate(date)} (${date})</button>
+                </div>
+                <p class="text-xs text-slate-300 whitespace-pre-wrap leading-relaxed">${escapeHtml(body)}</p>
+              </div>
+            `);
+          });
+        }
+
+        // 3. Task-Specific Notes
+        if (ui.notesFilter === 'All' || ui.notesFilter === 'Task Notes') {
+          const taskNotes = state.tasks
+            .filter(t => t.note && t.note.trim())
+            .filter(t => !q || t.title.toLowerCase().includes(q) || t.note.toLowerCase().includes(q) || t.category.toLowerCase().includes(q));
+
+          taskNotes.forEach(t => {
+            const color = getCategoryColor(t.category);
+            sections.push(`
+              <div class="glass rounded-2xl p-3.5 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border" style="color:${color}; background:${color}1A; border-color:${color}44;">${escapeHtml(t.category)}</span>
+                  <span class="text-[10px] text-slate-400">${t.recurring ? 'Daily Task' : t.targetDate}</span>
+                </div>
+                <h4 class="text-xs font-bold text-white">${escapeHtml(t.title)}</h4>
+                <p class="text-xs text-slate-300 whitespace-pre-wrap leading-relaxed">${escapeHtml(t.note)}</p>
+              </div>
+            `);
+          });
+        }
+
+        const container = document.getElementById('combinedNotesContainer');
+        container.innerHTML = sections.length > 0
+          ? sections.join('')
+          : `<div class="glass rounded-2xl p-8 text-center text-xs text-slate-400">No matching notes found.</div>`;
+      }
+
+      /* ---------- RENDER: RECORDS TAB ---------- */
+      function renderRecordsTab() {
+        // Compute total check-offs & active days from completions
+        let totalCheckoffs = 0;
+        const activeDates = new Set();
+        Object.entries(state.completions).forEach(([date, map]) => {
+          const doneCount = Object.values(map || {}).filter(Boolean).length;
+          totalCheckoffs += doneCount;
+          if (doneCount > 0) activeDates.add(date);
+        });
+
+        // Streak ending on DEFAULT_ACTIVE_DATE or previous day
+        let streak = 0;
+        let checkDate = DEFAULT_ACTIVE_DATE;
+        if (!activeDates.has(checkDate)) checkDate = addDays(DEFAULT_ACTIVE_DATE, -1);
+        while (activeDates.has(checkDate)) {
+          streak++;
+          checkDate = addDays(checkDate, -1);
+        }
+
+        document.getElementById('statTotalCompleted').textContent = totalCheckoffs;
+        document.getElementById('statActiveDays').textContent = activeDates.size;
+        document.getElementById('statStreak').textContent = `${streak}d`;
+
+        // 28-Day Activity Heatmap (anchored to DEFAULT_ACTIVE_DATE)
+        const heatmap = document.getElementById('heatmapGrid');
+        let heatHtml = '';
+        for (let i = 27; i >= 0; i--) {
+          const dStr = addDays(DEFAULT_ACTIVE_DATE, -i);
+          const count = Object.values(state.completions[dStr] || {}).filter(Boolean).length;
+          let bg = 'bg-white/[0.05] border-white/10';
+          if (count >= 1 && count <= 2) bg = 'bg-blue-500/35 border-blue-400/30';
+          else if (count >= 3 && count <= 4) bg = 'bg-blue-500/75 border-sky-400/50';
+          else if (count >= 5) bg = 'bg-purple-500 border-purple-300/60 shadow-[0_0_8px_rgba(168,85,247,0.5)]';
+
+          heatHtml += `
+            <button data-jump-date="${dStr}" title="${dStr}: ${count} completed" class="aspect-square rounded-lg border ${bg} flex items-center justify-center text-[9px] font-semibold text-white/80 hover:scale-105 transition">
+              ${parseDateStr(dStr).getDate()}
+            </button>
+          `;
+        }
+        heatmap.innerHTML = heatHtml;
+
+        // Category Breakdown
+        const breakdown = document.getElementById('categoryBreakdown');
+        breakdown.innerHTML = CATEGORIES.map(cat => {
+          const catTasks = state.tasks.filter(t => t.category === cat.name);
+          const catTaskIds = new Set(catTasks.map(t => t.id));
+          let doneCount = 0;
+          Object.values(state.completions).forEach(map => {
+            Object.entries(map || {}).forEach(([tid, val]) => {
+              if (val && catTaskIds.has(tid)) doneCount++;
+            });
+          });
+          return `
+            <div class="rounded-xl bg-white/[0.03] border border-white/10 p-2.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-[11px] font-semibold truncate" style="color:${cat.color}">${escapeHtml(cat.name)}</p>
+                <p class="text-[10px] text-slate-400">${catTasks.length} tasks • ${doneCount} ✓</p>
+              </div>
+              <span class="h-2.5 w-2.5 rounded-full shrink-0" style="background:${cat.color}; box-shadow: 0 0 8px ${cat.color}88;"></span>
+            </div>
+          `;
+        }).join('');
+
+        // Historical Task & Completion Log
+        const recordDates = new Set([
+          ...Object.keys(state.completions),
+          ...state.tasks.filter(t => !t.recurring && t.targetDate).map(t => t.targetDate)
+        ]);
+        const sortedDates = [...recordDates].sort((a, b) => b.localeCompare(a));
+
+        const rows = [];
+        sortedDates.forEach(date => {
+          getTasksForDate(date).forEach(task => {
+            rows.push({
+              date,
+              task,
+              completed: isTaskCompletedOn(task.id, date)
+            });
+          });
+        });
+
+        const q = ui.recordsSearch.trim().toLowerCase();
+        const filtered = rows
+          .filter(r => ui.recordsCategory === 'All' || r.task.category === ui.recordsCategory)
+          .filter(r => ui.recordsStatus === 'All' || (ui.recordsStatus === 'Completed' ? r.completed : !r.completed))
+          .filter(r => !q || r.task.title.toLowerCase().includes(q) || r.date.includes(q) || r.task.category.toLowerCase().includes(q));
+
+        const list = document.getElementById('recordsListContainer');
+        if (filtered.length === 0) {
+          list.innerHTML = `<div class="glass rounded-2xl p-6 text-center text-xs text-slate-400">No records match your filters.</div>`;
+          return;
+        }
+
+        list.innerHTML = filtered.slice(0, 60).map(r => {
+          const color = getCategoryColor(r.task.category);
+          return `
+            <div class="glass rounded-2xl p-3 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-[10px] font-bold ${r.completed ? 'text-emerald-400' : 'text-amber-400'}">${r.completed ? '✓ DONE' : '○ PENDING'}</span>
+                  <span class="text-[10px] text-slate-400">${r.date} • ${escapeHtml(r.task.time || '')}</span>
+                </div>
+                <p class="text-xs font-semibold text-white truncate mt-0.5">${escapeHtml(r.task.title)}</p>
+                <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[9px] font-semibold border" style="color:${color}; background:${color}1A; border-color:${color}44;">
+                  ${escapeHtml(r.task.category)}
+                </span>
+              </div>
+              <button data-jump-date="${r.date}" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-blue-500/20 text-[11px] font-semibold text-sky-300 transition">
+                View
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      /* ---------- FULL MONTH CALENDAR MODAL ---------- */
+      function renderCalendarModal() {
+        const d = parseDateStr(ui.calendarViewDate);
+        const year = d.getFullYear();
+        const month = d.getMonth();
+        document.getElementById('calMonthTitle').textContent = d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+        const firstDay = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        let html = '';
+
+        for (let i = 0; i < firstDay; i++) html += `<div></div>`;
+        for (let day = 1; day <= daysInMonth; day++) {
+          const dStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          const isSelected = dStr === ui.selectedDate;
+          const isToday = dStr === DEFAULT_ACTIVE_DATE;
+          const hasActivity =
+            state.tasks.some(t => !t.recurring && t.targetDate === dStr) ||
+            Boolean(state.completions[dStr] && Object.values(state.completions[dStr]).some(Boolean));
+          const hasGoal = state.goals.some(g => g.targetDate === dStr);
+
+          html += `
+            <button data-cal-pick="${dStr}" class="aspect-square rounded-xl flex flex-col items-center justify-center text-xs font-semibold transition ${
+              isSelected
+                ? 'bg-gradient-to-br from-blue-600 to-purple-600 text-white glow-blue'
+                : hasGoal
+                ? 'bg-purple-500/25 border border-purple-400/60 text-purple-100'
+                : isToday
+                ? 'border border-sky-400/60 text-sky-300'
+                : 'hover:bg-white/10 text-slate-300'
+            }">
+              <span>${day}</span>
+              <div class="flex gap-0.5 mt-0.5 h-1">
+                ${hasActivity ? `<span class="w-1 h-1 rounded-full ${isSelected ? 'bg-white' : 'bg-sky-400'}"></span>` : ''}
+                ${hasGoal ? `<span class="w-1 h-1 rounded-full bg-purple-300"></span>` : ''}
+              </div>
+            </button>
+          `;
+        }
+        document.getElementById('calendarGrid').innerHTML = html;
+      }
+
+      /* ---------- MASTER RENDER ---------- */
+      function renderAll() {
+        renderHeader();
+        if (ui.activeTab === 'today') renderTodayTab();
+        if (ui.activeTab === 'goals') renderGoalsTab();
+        if (ui.activeTab === 'notes') renderNotesTab();
+        if (ui.activeTab === 'records') renderRecordsTab();
+      }
+
+      /* ---------- TAB SWITCHING ---------- */
+      function switchTab(tab) {
+        ui.activeTab = tab;
+        ['today', 'goals', 'notes', 'records'].forEach(t => {
+          document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        });
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const active = btn.dataset.tab === tab;
+          btn.classList.toggle('text-sky-400', active);
+          btn.classList.toggle('bg-blue-500/10', active);
+          btn.classList.toggle('text-slate-400', !active);
+        });
+        renderAll();
+      }
+
+      /* ---------- MODALS: TASK, GOAL, NOTE ---------- */
+      function renderTaskCategoryPicker() {
+        document.getElementById('taskCategoryPicker').innerHTML = CATEGORIES.map(cat => {
+          const active = ui.selectedTaskCategory === cat.name;
+          return `
+            <button type="button" data-pick-cat="${escapeHtml(cat.name)}" class="px-2.5 py-2 rounded-xl text-[11px] font-semibold border text-left transition flex items-center gap-2 ${
+              active ? 'text-white' : 'text-slate-300 bg-night-900 border-white/10'
+            }" style="${active ? `background:${cat.color}30; border-color:${cat.color};` : ''}">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background:${cat.color}"></span>
+              <span class="truncate">${escapeHtml(cat.name)}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function syncTaskDateFieldVisibility() {
+        const isRec = document.getElementById('taskRecurringInput').value === 'true';
+        document.getElementById('taskDateFieldWrap').classList.toggle('hidden', isRec);
+      }
+
+      function openTaskSheet(task = null) {
+        document.getElementById('taskSheetTitle').textContent = task ? 'Edit Task' : 'New Task';
+        document.getElementById('taskEditId').value = task ? task.id : '';
+        document.getElementById('taskTitleInput').value = task ? task.title : '';
+        document.getElementById('taskTimeInput').value = task ? (task.time || '09:00') : '09:00';
+        document.getElementById('taskRecurringInput').value = task ? String(Boolean(task.recurring)) : 'false';
+        document.getElementById('taskDateInput').value = task && task.targetDate ? task.targetDate : ui.selectedDate;
+        document.getElementById('taskNoteInput').value = task ? (task.note || '') : '';
+        ui.selectedTaskCategory = task ? task.category : CATEGORIES[0].name;
+        renderTaskCategoryPicker();
+        syncTaskDateFieldVisibility();
+        document.getElementById('taskSheetOverlay').classList.remove('hidden');
+        setTimeout(() => document.getElementById('taskTitleInput').focus(), 80);
+      }
+
+      function closeTaskSheet() {
+        document.getElementById('taskSheetOverlay').classList.add('hidden');
+      }
+
+      function openGoalSheet(goal = null) {
+        document.getElementById('goalSheetTitle').textContent = goal ? 'Edit Long-Term Goal' : 'New Long-Term Goal';
+        document.getElementById('goalEditId').value = goal ? goal.id : '';
+        document.getElementById('goalTitleInput').value = goal ? goal.title : '';
+        document.getElementById('goalDateInput').value = goal ? goal.targetDate : addDays(ui.selectedDate, 14);
+        document.getElementById('goalCategoryInput').value = goal ? goal.category : CATEGORIES[1].name;
+        document.getElementById('goalProgressInput').value = goal ? goal.progress : 0;
+        document.getElementById('goalProgressVal').textContent = `${goal ? goal.progress : 0}%`;
+        document.getElementById('goalNotesInput').value = goal ? (goal.notes || '') : '';
+        document.getElementById('goalSheetOverlay').classList.remove('hidden');
+      }
+
+      function closeGoalSheet() {
+        document.getElementById('goalSheetOverlay').classList.add('hidden');
+      }
+
+      function openNoteSheet(note = null) {
+        document.getElementById('noteSheetTitle').textContent = note ? 'Edit Note' : 'New Note';
+        document.getElementById('noteEditId').value = note ? note.id : '';
+        document.getElementById('noteTitleInput').value = note ? note.title : '';
+        document.getElementById('noteTagInput').value = note ? (note.tag || '') : 'Daily Reflection';
+        document.getElementById('notePinnedInput').checked = note ? Boolean(note.pinned) : false;
+        document.getElementById('noteBodyInput').value = note ? (note.body || '') : '';
+        document.getElementById('noteSheetOverlay').classList.remove('hidden');
+      }
+
+      function closeNoteSheet() {
+        document.getElementById('noteSheetOverlay').classList.add('hidden');
+      }
+
+      /* ---------- EXPORT / SHARE / IMPORT JSON ---------- */
+      function getBackupJson() {
+        return JSON.stringify(state, null, 2);
+      }
+
+      function downloadBackup() {
+        const blob = new Blob([getBackupJson()], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `schedule-check-${ui.selectedDate}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Exported JSON backup');
+      }
+
+      async function shareBackup() {
+        const jsonStr = getBackupJson();
+        try {
+          if (navigator.share) {
+            await navigator.share({ title: 'Schedule Check Backup', text: jsonStr });
+            showToast('Backup shared!');
+            return;
+          }
+        } catch (_) {}
+        const ta = document.createElement('textarea');
+        ta.value = jsonStr;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast('Backup JSON copied to clipboard');
+      }
+
+      function handleImportFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            const incoming = parsed.data || parsed;
+            if (!Array.isArray(incoming.tasks)) throw new Error('Invalid schema');
+            state = normalizeState(incoming);
+            saveState();
+            renderAll();
+            showToast('Backup imported successfully!');
+          } catch (err) {
+            showToast('Invalid JSON backup file');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      /* ---------- STATIC SELECT POPULATORS ---------- */
+      function populateStaticSelects() {
+        const goalCat = document.getElementById('goalCategoryInput');
+        const recCat = document.getElementById('recordsCategorySelect');
+        CATEGORIES.forEach(c => {
+          goalCat.innerHTML += `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`;
+          recCat.innerHTML += `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`;
+        });
+      }
+
+      /* ---------- EVENT LISTENERS ---------- */
+      function bindEvents() {
+        // Bottom Nav
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        document.getElementById('nextGoalChip').addEventListener('click', () => switchTab('goals'));
+
+        // FAB
+        document.getElementById('fabBtn').addEventListener('click', () => {
+          if (ui.activeTab === 'goals') openGoalSheet();
+          else if (ui.activeTab === 'notes') openNoteSheet();
+          else openTaskSheet();
+        });
+
+        document.getElementById('addGoalHeaderBtn').addEventListener('click', () => openGoalSheet());
+        document.getElementById('addNoteHeaderBtn').addEventListener('click', () => openNoteSheet());
+
+        // Week Navigation
+        document.getElementById('prevWeekBtn').addEventListener('click', () => {
+          ui.weekStartDate = addDays(ui.weekStartDate, -7);
+          renderTodayTab();
+        });
+        document.getElementById('nextWeekBtn').addEventListener('click', () => {
+          ui.weekStartDate = addDays(ui.weekStartDate, 7);
+          renderTodayTab();
+        });
+        document.getElementById('jumpTodayBtn').addEventListener('click', () => {
+          ui.selectedDate = DEFAULT_ACTIVE_DATE;
+          ui.weekStartDate = addDays(DEFAULT_ACTIVE_DATE, -3);
+          renderAll();
+        });
+
+        // Daily Log Auto-Save
+        let logBadgeTimer = null;
+        document.getElementById('dailyLogTextarea').addEventListener('input', e => {
+          state.dailyLogs[ui.selectedDate] = e.target.value;
+          saveState();
+          const badge = document.getElementById('dailyLogSavedBadge');
+          badge.classList.remove('opacity-0');
+          clearTimeout(logBadgeTimer);
+          logBadgeTimer = setTimeout(() => badge.classList.add('opacity-0'), 1400);
+        });
+
+        // Calendar Modal
+        document.getElementById('openCalendarBtn').addEventListener('click', () => {
+          ui.calendarViewDate = ui.selectedDate;
+          renderCalendarModal();
+          document.getElementById('calendarModalOverlay').classList.remove('hidden');
+        });
+        document.getElementById('closeCalendarModalBtn').addEventListener('click', () => {
+          document.getElementById('calendarModalOverlay').classList.add('hidden');
+        });
+        document.getElementById('calPrevMonth').addEventListener('click', () => {
+          const d = parseDateStr(ui.calendarViewDate);
+          d.setMonth(d.getMonth() - 1);
+          ui.calendarViewDate = toDateStr(d);
+          renderCalendarModal();
+        });
+        document.getElementById('calNextMonth').addEventListener('click', () => {
+          const d = parseDateStr(ui.calendarViewDate);
+          d.setMonth(d.getMonth() + 1);
+          ui.calendarViewDate = toDateStr(d);
+          renderCalendarModal();
+        });
+
+        // Task Form
+        document.getElementById('taskRecurringInput').addEventListener('change', syncTaskDateFieldVisibility);
+        document.getElementById('closeTaskSheetBtn').addEventListener('click', closeTaskSheet);
+        document.getElementById('taskSheetOverlay').addEventListener('click', e => {
+          if (e.target.id === 'taskSheetOverlay') closeTaskSheet();
+        });
+        document.getElementById('taskForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const editId = document.getElementById('taskEditId').value;
+          const title = document.getElementById('taskTitleInput').value.trim();
+          const time = document.getElementById('taskTimeInput').value || '09:00';
+          const recurring = document.getElementById('taskRecurringInput').value === 'true';
+          const targetDate = recurring ? null : (document.getElementById('taskDateInput').value || ui.selectedDate);
+          const note = document.getElementById('taskNoteInput').value.trim();
+          if (!title) return;
+
+          if (editId) {
+            const existing = state.tasks.find(t => t.id === editId);
+            if (existing) {
+              existing.title = title;
+              existing.time = time;
+              existing.recurring = recurring;
+              existing.targetDate = targetDate;
+              existing.category = ui.selectedTaskCategory;
+              existing.note = note;
+            }
+            showToast('Task updated');
+          } else {
+            state.tasks.push({
+              id: uid('t'),
+              title,
+              time,
+              category: ui.selectedTaskCategory,
+              recurring,
+              alert: true,
+              createdDate: ui.selectedDate,
+              targetDate,
+              note,
+              elapsedSec: 0
+            });
+            showToast('Task added');
+          }
+          if (!recurring && targetDate) {
+            ui.selectedDate = targetDate;
+            ui.weekStartDate = addDays(targetDate, -3);
+          }
+          saveState();
+          closeTaskSheet();
+          renderAll();
+        });
+
+        // Goal Form
+        document.getElementById('closeGoalSheetBtn').addEventListener('click', closeGoalSheet);
+        document.getElementById('goalSheetOverlay').addEventListener('click', e => {
+          if (e.target.id === 'goalSheetOverlay') closeGoalSheet();
+        });
+        document.getElementById('goalProgressInput').addEventListener('input', e => {
+          document.getElementById('goalProgressVal').textContent = `${e.target.value}%`;
+        });
+        document.getElementById('goalForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const editId = document.getElementById('goalEditId').value;
+          const title = document.getElementById('goalTitleInput').value.trim();
+          const targetDate = document.getElementById('goalDateInput').value;
+          const category = document.getElementById('goalCategoryInput').value;
+          const progress = Number(document.getElementById('goalProgressInput').value);
+          const notes = document.getElementById('goalNotesInput').value.trim();
+          if (!title) return;
+
+          if (editId) {
+            const g = state.goals.find(x => x.id === editId);
+            if (g) {
+              g.title = title;
+              g.targetDate = targetDate;
+              g.category = category;
+              g.progress = progress;
+              g.notes = notes;
+              g.completed = progress === 100;
+            }
+            showToast('Goal updated');
+          } else {
+            state.goals.push({
+              id: uid('g'),
+              title,
+              targetDate,
+              category,
+              progress,
+              notes,
+              completed: progress === 100
+            });
+            showToast('Goal added');
+          }
+          saveState();
+          closeGoalSheet();
+          renderAll();
+        });
+
+        // Standalone Note Form
+        document.getElementById('closeNoteSheetBtn').addEventListener('click', closeNoteSheet);
+        document.getElementById('noteSheetOverlay').addEventListener('click', e => {
+          if (e.target.id === 'noteSheetOverlay') closeNoteSheet();
+        });
+        document.getElementById('noteForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const editId = document.getElementById('noteEditId').value;
+          const title = document.getElementById('noteTitleInput').value.trim();
+          const tag = document.getElementById('noteTagInput').value.trim() || 'General';
+          const pinned = document.getElementById('notePinnedInput').checked;
+          const body = document.getElementById('noteBodyInput').value.trim();
+          if (!title || !body) return;
+
+          if (editId) {
+            const n = state.notes.find(x => x.id === editId);
+            if (n) {
+              n.title = title;
+              n.tag = tag;
+              n.pinned = pinned;
+              n.body = body;
+              n.updatedAt = new Date().toISOString();
+            }
+            showToast('Note updated');
+          } else {
+            state.notes.unshift({
+              id: uid('n'),
+              title,
+              tag,
+              body,
+              pinned,
+              updatedAt: new Date().toISOString()
+            });
+            showToast('Note created');
+          }
+          saveState();
+          closeNoteSheet();
+          renderAll();
+        });
+
+        // Search & Filter Inputs
+        document.getElementById('notesSearchInput').addEventListener('input', e => {
+          ui.notesSearch = e.target.value;
+          renderNotesTab();
+        });
+        document.getElementById('recordsSearchInput').addEventListener('input', e => {
+          ui.recordsSearch = e.target.value;
+          renderRecordsTab();
+        });
+        document.getElementById('recordsCategorySelect').addEventListener('change', e => {
+          ui.recordsCategory = e.target.value;
+          renderRecordsTab();
+        });
+        document.getElementById('recordsStatusSelect').addEventListener('change', e => {
+          ui.recordsStatus = e.target.value;
+          renderRecordsTab();
+        });
+
+        // Backup Buttons
+        document.getElementById('exportJsonBtn').addEventListener('click', downloadBackup);
+        document.getElementById('shareBackupBtn').addEventListener('click', shareBackup);
+        document.getElementById('importJsonInput').addEventListener('change', e => {
+          handleImportFile(e.target.files[0]);
+          e.target.value = '';
+        });
+
+        // Delegated Input Events (Inline Task Notes & Goal Sliders)
+        document.body.addEventListener('input', e => {
+          if (e.target.dataset.taskNoteInput) {
+            const task = state.tasks.find(t => t.id === e.target.dataset.taskNoteInput);
+            if (task) {
+              task.note = e.target.value;
+              saveState();
+            }
+          } else if (e.target.dataset.goalSlider) {
+            const g = state.goals.find(x => x.id === e.target.dataset.goalSlider);
+            if (g) {
+              g.progress = Number(e.target.value);
+              g.completed = g.progress === 100;
+              saveState();
+              renderGoalsTab();
+              renderHeader();
+            }
+          }
+        });
+
+        // Delegated Clicks
+        document.body.addEventListener('click', e => {
+          const el = e.target.closest('[data-select-date], [data-today-filter], [data-notes-filter], [data-toggle-task], [data-edit-task], [data-delete-task], [data-toggle-note], [data-timer-task], [data-timer-reset], [data-pick-cat], [data-toggle-goal], [data-edit-goal], [data-delete-goal], [data-pin-note], [data-edit-note], [data-delete-note], [data-cal-pick], [data-jump-date]');
+          if (!el) return;
+
+          if (el.dataset.selectDate) {
+            ui.selectedDate = el.dataset.selectDate;
+            renderAll();
+          } else if (el.dataset.todayFilter) {
+            ui.todayCategoryFilter = el.dataset.todayFilter;
+            renderTodayTab();
+          } else if (el.dataset.notesFilter) {
+            ui.notesFilter = el.dataset.notesFilter;
+            renderNotesTab();
+          } else if (el.dataset.toggleTask) {
+            const tid = el.dataset.toggleTask;
+            const nextVal = !isTaskCompletedOn(tid, ui.selectedDate);
+            setTaskCompletedOn(tid, ui.selectedDate, nextVal);
+            haptic(nextVal ? 20 : 10);
+            saveState();
+            renderAll();
+          } else if (el.dataset.editTask) {
+            const task = state.tasks.find(t => t.id === el.dataset.editTask);
+            if (task) openTaskSheet(task);
+          } else if (el.dataset.deleteTask) {
+            const tid = el.dataset.deleteTask;
+            if (ui.activeTimerTaskId === tid) {
+              ui.activeTimerTaskId = null;
+              clearInterval(timerInterval);
+            }
+            state.tasks = state.tasks.filter(t => t.id !== tid);
+            saveState();
+            renderAll();
+            showToast('Task removed');
+          } else if (el.dataset.toggleNote) {
+            const id = el.dataset.toggleNote;
+            if (ui.expandedTaskNotes.has(id)) ui.expandedTaskNotes.delete(id);
+            else ui.expandedTaskNotes.add(id);
+            renderTodayTab();
+          } else if (el.dataset.timerTask) {
+            toggleTaskTimer(el.dataset.timerTask);
+          } else if (el.dataset.timerReset) {
+            resetTaskTimer(el.dataset.timerReset);
+          } else if (el.dataset.pickCat) {
+            ui.selectedTaskCategory = el.dataset.pickCat;
+            renderTaskCategoryPicker();
+          } else if (el.dataset.toggleGoal) {
+            const g = state.goals.find(x => x.id === el.dataset.toggleGoal);
+            if (g) {
+              g.completed = !g.completed;
+              if (g.completed) g.progress = 100;
+              haptic(20);
+              saveState();
+              renderAll();
+            }
+          } else if (el.dataset.editGoal) {
+            const g = state.goals.find(x => x.id === el.dataset.editGoal);
+            if (g) openGoalSheet(g);
+          } else if (el.dataset.deleteGoal) {
+            state.goals = state.goals.filter(x => x.id !== el.dataset.deleteGoal);
+            saveState();
+            renderAll();
+            showToast('Goal removed');
+          } else if (el.dataset.pinNote) {
+            const n = state.notes.find(x => x.id === el.dataset.pinNote);
+            if (n) {
+              n.pinned = !n.pinned;
+              saveState();
+              renderNotesTab();
+            }
+          } else if (el.dataset.editNote) {
+            const n = state.notes.find(x => x.id === el.dataset.editNote);
+            if (n) openNoteSheet(n);
+          } else if (el.dataset.deleteNote) {
+            state.notes = state.notes.filter(x => x.id !== el.dataset.deleteNote);
+            saveState();
+            renderNotesTab();
+            showToast('Note deleted');
+          } else if (el.dataset.calPick) {
+            ui.selectedDate = el.dataset.calPick;
+            ui.weekStartDate = addDays(el.dataset.calPick, -3);
+            document.getElementById('calendarModalOverlay').classList.add('hidden');
+            renderAll();
+          } else if (el.dataset.jumpDate) {
+            ui.selectedDate = el.dataset.jumpDate;
+            ui.weekStartDate = addDays(el.dataset.jumpDate, -3);
+            switchTab('today');
+          }
+        });
+      }
+
+      /* ---------- INIT ---------- */
+      loadState();
+      populateStaticSelects();
+      bindEvents();
+      renderAll();
+
+      /* ---------- ANDROID PWA: ICON GENERATOR, MANIFEST & SERVICE WORKER ---------- */
+      let deferredInstallPrompt = null;
+      let pwaIcons = { icon192: '', icon512: '' };
+
+      function getAppIconSvg() {
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+          <defs>
+            <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#050712"/>
+              <stop offset="55%" stop-color="#0B1126"/>
+              <stop offset="100%" stop-color="#140D2E"/>
+            </linearGradient>
+            <linearGradient id="neonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#38BDF8"/>
+              <stop offset="50%" stop-color="#3B82F6"/>
+              <stop offset="100%" stop-color="#A855F7"/>
+            </linearGradient>
+            <linearGradient id="checkGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#7DD3FC"/>
+              <stop offset="100%" stop-color="#E879F9"/>
+            </linearGradient>
+          </defs>
+          <rect width="512" height="512" rx="112" fill="url(#bgGrad)"/>
+          <circle cx="130" cy="110" r="140" fill="#3B82F6" fill-opacity="0.14"/>
+          <circle cx="390" cy="400" r="150" fill="#A855F7" fill-opacity="0.16"/>
+          <rect x="86" y="108" width="340" height="314" rx="58" fill="#0D142C" stroke="url(#neonGrad)" stroke-width="18"/>
+          <rect x="86" y="108" width="340" height="86" rx="44" fill="url(#neonGrad)" fill-opacity="0.22"/>
+          <rect x="164" y="68" width="28" height="72" rx="14" fill="url(#neonGrad)"/>
+          <rect x="320" y="68" width="28" height="72" rx="14" fill="url(#neonGrad)"/>
+          <path d="M174 294 L232 350 L344 234" fill="none" stroke="url(#checkGrad)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>`;
+      }
+
+      function renderSvgToPng(svgStr, size) {
+        return new Promise((resolve) => {
+          const img = new Image();
+          const svgBlob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+          const url = URL.createObjectURL(svgBlob);
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, size, size);
+            URL.revokeObjectURL(url);
+            resolve(canvas.toDataURL('image/png'));
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            resolve('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr));
+          };
+          img.src = url;
+        });
+      }
+
+      function buildManifestObject() {
+        return {
+          name: 'Schedule Check',
+          short_name: 'Schedule Check',
+          start_url: './',
+          display: 'standalone',
+          background_color: '#050712',
+          theme_color: '#050712',
+          orientation: 'portrait',
+          icons: [
+            { src: pwaIcons.icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+            { src: pwaIcons.icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+          ]
+        };
+      }
+
+      function injectHeadLink(rel, href, extra = {}) {
+        let link = document.querySelector(`link[rel="${rel}"]`);
+        if (!link) {
+          link = document.createElement('link');
+          link.rel = rel;
+          document.head.appendChild(link);
+        }
+        link.href = href;
+        Object.entries(extra).forEach(([k, v]) => link.setAttribute(k, v));
+      }
+
+      function triggerFileDownload(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      async function initPWA() {
+        const svgStr = getAppIconSvg();
+        const [png192, png512] = await Promise.all([
+          renderSvgToPng(svgStr, 192),
+          renderSvgToPng(svgStr, 512)
+        ]);
+        pwaIcons.icon192 = png192;
+        pwaIcons.icon512 = png512;
+
+        // Inject icons & dynamic Blob manifest
+        injectHeadLink('icon', png192, { type: 'image/png', sizes: '192x192' });
+        injectHeadLink('apple-touch-icon', png192, { sizes: '192x192' });
+
+        const manifestBlob = new Blob([JSON.stringify(buildManifestObject(), null, 2)], { type: 'application/manifest+json' });
+        injectHeadLink('manifest', URL.createObjectURL(manifestBlob));
+
+        // Update modal live icon preview
+        const previewImg = document.getElementById('pwaIconPreview');
+        if (previewImg) previewImg.src = png192;
+
+        // Register Service Worker if served over https:// or localhost
+        const isSecureHost = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+        if ('serviceWorker' in navigator && isSecureHost) {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        }
+      }
+
+      // Listen for native Android install prompt
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        const nativeBtn = document.getElementById('triggerNativeInstallBtn');
+        if (nativeBtn) nativeBtn.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        document.getElementById('installModalOverlay').classList.add('hidden');
+        showToast('Schedule Check installed on Home Screen!');
+      });
+
+      async function promptNativeInstall() {
+        if (!deferredInstallPrompt) return false;
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        const nativeBtn = document.getElementById('triggerNativeInstallBtn');
+        if (nativeBtn) nativeBtn.classList.add('hidden');
+        if (outcome === 'accepted') {
+          document.getElementById('installModalOverlay').classList.add('hidden');
+          showToast('Installing Schedule Check...');
+        }
+        return true;
+      }
+
+      document.getElementById('installAppBtn').addEventListener('click', async () => {
+        if (deferredInstallPrompt) {
+          await promptNativeInstall();
+        } else {
+          document.getElementById('installModalOverlay').classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('triggerNativeInstallBtn').addEventListener('click', promptNativeInstall);
+
+      document.getElementById('closeInstallModalBtn').addEventListener('click', () => {
+        document.getElementById('installModalOverlay').classList.add('hidden');
+      });
+
+      document.getElementById('installModalOverlay').addEventListener('click', (e) => {
+        if (e.target.id === 'installModalOverlay') {
+          document.getElementById('installModalOverlay').classList.add('hidden');
+        }
+      });
+
+      document.getElementById('downloadManifestBtn').addEventListener('click', () => {
+        triggerFileDownload('manifest.json', JSON.stringify(buildManifestObject(), null, 2), 'application/manifest+json');
+        showToast('Downloaded manifest.json');
+      });
+
+      document.getElementById('downloadSwBtn').addEventListener('click', () => {
+        const swCode = `const CACHE_NAME = 'schedule-check-pwa-v1';
+const ASSETS = ['./', './index.html', './manifest.json'];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)));
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (event) => {
+  event.respondWith(
+    caches.match(event.request).then((cached) => cached || fetch(event.request).catch(() => caches.match('./index.html')))
+  );
+});
+`;
+        triggerFileDownload('sw.js', swCode, 'application/javascript');
+        showToast('Downloaded sw.js');
+      });
+
+      initPWA();
+    })();
+  </script>
+</body>
+</html>
